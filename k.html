@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Интерактивный кроссворд: Энергосбережение</title>
+    <style>
+        :root {
+            --primary-color: #2e7d32;
+            --primary-light: #e8f5e9;
+            --dark-color: #263238;
+            --bg-color: #f4f6f7;
+            --cell-size: 32px; 
+        }
+
+        * {
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--dark-color);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 25px;
+        }
+
+        h1 {
+            color: var(--primary-color);
+            margin-bottom: 6px;
+            font-size: 1.8rem;
+        }
+
+        header p {
+            margin: 0;
+            color: #546e7a;
+            font-size: 0.95rem;
+        }
+
+        .main-container {
+            display: flex;
+            flex-direction: row;
+            gap: 25px;
+            max-width: 1500px;
+            width: 100%;
+            justify-content: center;
+            align-items: flex-start;
+        }
+
+        /* Адаптивность для планшетов и мобильных */
+        @media (max-width: 1200px) {
+            .main-container {
+                flex-direction: column;
+                align-items: center;
+            }
+            body {
+                padding: 10px;
+            }
+            h1 {
+                font-size: 1.5rem;
+            }
+        }
+
+        .crossword-container {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.06);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+            overflow-x: auto; /* Включает прокрутку по горизонтали */
+            -webkit-overflow-scrolling: touch; /* Плавный скролл на iOS */
+        }
+
+        @media (max-width: 600px) {
+            .crossword-container {
+                padding: 10px;
+                align-items: flex-start; /* Чтобы сетка корректно скроллилась от левого края */
+            }
+            /* Немного уменьшаем размер ячеек на мелких экранах для компактности */
+            :root {
+                --cell-size: 28px;
+            }
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(32, var(--cell-size));
+            grid-template-rows: repeat(18, var(--cell-size));
+            gap: 1px;
+            background-color: #cfd8dc;
+            padding: 2px;
+            border-radius: 4px;
+            margin: 0 auto; /* Центрирует сетку внутри контейнера */
+        }
+
+        .cell {
+            width: var(--cell-size);
+            height: var(--cell-size);
+            position: relative;
+        }
+
+        .cell.empty {
+            background-color: transparent;
+        }
+
+        .cell.letter {
+            background-color: white;
+            border: 1px solid #b0bec5;
+        }
+
+        .cell input {
+            width: 100%;
+            height: 100%;
+            border: none;
+            text-align: center;
+            font-size: 1.1rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            outline: none;
+            padding: 0;
+            background: transparent;
+            border-radius: 0;
+            -webkit-appearance: none; /* Убирает дефолтные стили iOS */
+        }
+
+        @media (max-width: 600px) {
+            .cell input {
+                font-size: 0.95rem; /* Корректируем шрифт под меньший размер ячеек */
+            }
+        }
+
+        .cell input:focus {
+            background-color: #fff9c4;
+        }
+
+        .cell .number {
+            position: absolute;
+            top: 2px;
+            left: 3px;
+            font-size: 0.65rem;
+            font-weight: bold;
+            color: #455a64;
+            pointer-events: none;
+            z-index: 5;
+            line-height: 1;
+        }
+
+        @media (max-width: 600px) {
+            .cell .number {
+                font-size: 0.55rem;
+                top: 1px;
+                left: 2px;
+            }
+        }
+
+        .controls {
+            margin-top: 20px;
+            display: flex;
+            gap: 15px;
+            width: 100%;
+            justify-content: center;
+            position: sticky; /* Кнопки будут видны при скролле сетки */
+            left: 0;
+        }
+
+        button {
+            padding: 10px 22px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .btn-check { background-color: var(--primary-color); color: white; }
+        .btn-check:hover { background-color: #1b5e20; }
+        .btn-reset { background-color: #cfd8dc; color: var(--dark-color); }
+        .btn-reset:hover { background-color: #b0bec5; }
+
+        .clues-container {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.06);
+            width: 100%;
+            max-width: 420px;
+            max-height: 700px;
+            overflow-y: auto;
+        }
+
+        @media (max-width: 1200px) {
+            .clues-container {
+                max-width: 100%;
+                max-height: none; /* На мобилках пусть разворачивается в полную высоту */
+            }
+        }
+
+        .clues-section h3 {
+            color: var(--primary-color);
+            border-bottom: 2px solid var(--primary-light);
+            padding-bottom: 4px;
+            margin-top: 0;
+            margin-bottom: 10px;
+            font-size: 1.05rem;
+        }
+
+        .clue-item {
+            margin-bottom: 8px;
+            font-size: 0.85rem;
+            line-height: 1.4;
+            padding: 4px;
+        }
+
+        .cell.correct { background-color: #c8e6c9 !important; }
+        .cell.wrong { background-color: #ffcdd2 !important; }
+        
+        .result-message { 
+            margin-top: 15px; 
+            font-weight: bold; 
+            font-size: 0.95rem;
+            text-align: center;
+            position: sticky;
+            left: 0;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Кроссворд «Энергосбережение»</h1>
+        <p>Интерактивная проверка знаний</p>
+    </header>
+
+    <div class="main-container">
+        <div class="crossword-container">
+            <div id="crossword-grid" class="grid"></div>
+            <div class="result-message" id="result-msg"></div>
+            <div class="controls">
+                <button class="btn-check" onclick="checkCrossword()">Проверить ответы</button>
+                <button class="btn-reset" onclick="resetCrossword()">Очистить</button>
+            </div>
+        </div>
+
+        <div class="clues-container">
+            <div class="clues-section">
+                <h3>По горизонтали:</h3>
+                <div id="across-clues"></div>
+            </div>
+            <div class="clues-section">
+                <h3>По вертикали:</h3>
+                <div id="down-clues"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const crosswordData = [
+            // ГОРИЗОНТАЛЬНЫЕ
+            { id: 8, word: "УТЕПЛИТЕЛЬ", x: 13, y: 2, dir: "across", clue: "Материал, используемый для уменьшения теплопотерь в зданиях." },
+            { id: 1, word: "СЕТЕВОЙ", x: 24, y: 3, dir: "across", clue: "Тип розеток или удлинителей, которые можно полностью обесточить одной кнопкой, чтобы исключить потребление в режиме ожидания." },
+            { id: 11, word: "АККУМУЛЯТОР", x: 9, y: 4, dir: "across", clue: "Устройство, накапливающее тепловую энергию днём и отдающее её ночью, снижая нагрузку на отопление." },
+            { id: 4, word: "ВОЗОБНОВЛЯЕМАЯ", x: 14, y: 8, dir: "across", clue: "Энергия, получаемая из природных источников, которые восполняются быстрее, чем расходуются (например, солнечная, ветровая)." },
+            { id: 12, word: "СВЕТОДИОДНЫЕ", x: 0, y: 12, dir: "across", clue: "Вид ламп, потребляющих меньше энергии по сравнению с лампами накаливания." },
+            { id: 9, word: "ЭНЕРГОЭФФЕКТИВНОСТЬ", x: 0, y: 15, dir: "across", clue: "Показатель эффективности использования энергии устройством (например, класс A, B и т. д.)." },
+            { id: 13, word: "БИОТОПЛИВО", x: 21, y: 15, dir: "across", clue: "Источник энергии, получаемый при сжигании древесины, торфа, биомассы." },
+            
+            // ВЕРТИКАЛЬНЫЕ
+            { id: 14, word: "ЭНЕРГОСБЕРЕЖЕНИЕ", x: 2, y: 0, dir: "down", clue: "Процесс снижения потребления энергии за счёт более рационального её использования." },
+            { id: 10, word: "СТЕКЛО", x: 15, y: 0, dir: "down", clue: "Элемент окна, снижающий потери тепла." },
+            { id: 7, word: "СТИРАЛЬНАЯ", x: 19, y: 1, dir: "down", clue: "Вид бытовой техники, потребление энергии которым можно снизить, если загружать его полностью." },
+            { id: 3, word: "ОТКЛЮЧАТЬ", x: 26, y: 2, dir: "down", clue: "Действие, которое нужно совершить с электроприборами в режиме ожидания, чтобы сократить энергопотребление." },
+            { id: 2, word: "ВЕТЕР", x: 28, y: 3, dir: "down", clue: "Вид энергии, получаемой от движения воздушных масс, используемый для генерации электричества." },
+            
+            { id: 6, word: "ТЕРМОСТАТ", x: 24, y: 7, dir: "down", clue: "Прибор, автоматически поддерживающий нужную температуру и экономящий энергию на отоплении." }
+        ];
+
+        const COLS = 32;
+        const ROWS = 18;
+
+        let gridLetters = Array(ROWS).fill(null).map(() => Array(COLS).fill(null));
+        let gridNumbers = Array(ROWS).fill(null).map(() => Array(COLS).fill(null));
+        let cellDirections = Array(ROWS).fill(null).map(() => Array(COLS).fill(null).map(() => ({across: false, down: false})));
+
+        crosswordData.forEach(item => {
+            let cx = item.x;
+            let cy = item.y;
+            
+            if (gridNumbers[cy][cx] === null) {
+                gridNumbers[cy][cx] = item.id;
+            } else {
+                gridNumbers[cy][cx] = gridNumbers[cy][cx] + ", " + item.id;
+            }
+
+            for (let i = 0; i < item.word.length; i++) {
+                if (cy < ROWS && cx < COLS) {
+                    gridLetters[cy][cx] = item.word[i];
+                    if (item.dir === "across") {
+                        cellDirections[cy][cx].across = true;
+                        cx++;
+                    } else {
+                        cellDirections[cy][cx].down = true;
+                        cy++;
+                    }
+                }
+            }
+        });
+
+        const gridElement = document.getElementById('crossword-grid');
+        for (let r = 0; r < ROWS; r++) {
+            for (let c = 0; c < COLS; c++) {
+                const cellDiv = document.createElement('div');
+                
+                if (gridLetters[r][c] === null) {
+                    cellDiv.className = 'cell empty';
+                } else {
+                    cellDiv.className = 'cell letter';
+                    cellDiv.setAttribute('data-row', r);
+                    cellDiv.setAttribute('data-col', c);
+                    cellDiv.setAttribute('data-letter', gridLetters[r][c]);
+
+                    if (gridNumbers[r][c] !== null) {
+                        const numDiv = document.createElement('div');
+                        numDiv.className = 'number';
+                        numDiv.innerText = gridNumbers[r][c];
+                        cellDiv.appendChild(numDiv);
+                    }
+
+                    const input = document.createElement('input');
+                    input.type = 'text';
+                    input.maxLength = 1;
+                    
+                    input.dataset.dir = cellDirections[r][c].across ? "across" : "down";
+
+                    input.addEventListener('input', (e) => {
+                        if (e.target.value.length === 1) {
+                            moveFocus(r, c, input.dataset.dir, 1);
+                        }
+                    });
+
+                    input.addEventListener('keydown', (e) => {
+                        if (e.key === 'Backspace' && input.value === '') {
+                            moveFocus(r, c, input.dataset.dir, -1);
+                        }
+                    });
+
+                    cellDiv.appendChild(input);
+                }
+                gridElement.appendChild(cellDiv);
+            }
+        }
+
+        function moveFocus(r, c, currentDir, steps) {
+            let nextR = r;
+            let nextC = c;
+            
+            if (currentDir === "across") {
+                nextC += steps;
+            } else {
+                nextR += steps;
+            }
+
+            const nextInput = document.querySelector(`.cell[data-row="${nextR}"][data-col="${nextC}"] input`);
+            if (nextInput) {
+                nextInput.focus();
+                nextInput.dataset.dir = currentDir;
+            }
+        }
+
+        const acrossContainer = document.getElementById('across-clues');
+        const downContainer = document.getElementById('down-clues');
+        
+        crosswordData.sort((a,b) => a.id - b.id).forEach(item => {
+            const d = document.createElement('div');
+            d.className = 'clue-item';
+            d.innerHTML = `<strong>${item.id}.</strong> ${item.clue}`;
+            if(item.dir === 'across') acrossContainer.appendChild(d);
+            else downContainer.appendChild(d);
+        });
+
+        function checkCrossword() {
+            const cells = document.querySelectorAll('.cell.letter');
+            let correct = true;
+            cells.forEach(c => {
+                const inp = c.querySelector('input');
+                const val = inp.value.trim().toUpperCase().replace('Ё', 'Е');
+                const ans = c.getAttribute('data-letter').toUpperCase().replace('Ё', 'Е');
+                
+                if(val === ans) {
+                    c.classList.add('correct');
+                    c.classList.remove('wrong');
+                } else if (val !== "") {
+                    c.classList.add('wrong');
+                    c.classList.remove('correct');
+                    correct = false;
+                } else {
+                    correct = false;
+                }
+            });
+            document.getElementById('result-msg').innerText = correct ? "🎉 Все верно! Отличная работа!" : "В кроссворде есть ошибки или пустые клетки.";
+        }
+
+        function resetCrossword() {
+            document.querySelectorAll('.cell.letter input').forEach(i => i.value = '');
+            document.querySelectorAll('.cell.letter').forEach(c => c.classList.remove('correct', 'wrong'));
+            document.getElementById('result-msg').innerText = '';
+        }
+    </script>
+</body>
+</html>
